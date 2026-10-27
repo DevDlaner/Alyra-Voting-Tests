@@ -196,7 +196,8 @@ describe("Voting", function () {
       expect(await voting.winningProposalID()).to.equal(1n);
       console.log("Winning proposal ID = 1");
 
-      expect(genesisProposal.voteCount).to.equal(0n);
+      const genesisAfterVote = await voting.connect(voter1).getOneProposal(0);
+      expect(genesisAfterVote.voteCount).to.equal(0n);
       console.log("Proposal 0 voteCount = 0");
     });
   });
