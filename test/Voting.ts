@@ -88,6 +88,10 @@ describe("Voting", function () {
       console.log(
         "-----> Emit: Status Changed: WorkflowStatusChange => ProposalsRegistrationStarted",
       );
+      const genesisProposal = await voting.connect(voter1).getOneProposal(0);
+
+      expect(genesisProposal.description).to.equal("GENESIS");
+      console.log("Proposal 0 = GENESIS");
 
       // -------------------------
       // ADD PROPOSAL
@@ -191,6 +195,67 @@ describe("Voting", function () {
 
       expect(await voting.winningProposalID()).to.equal(1n);
       console.log("Winning proposal ID = 1");
+
+      expect(genesisProposal.voteCount).to.equal(0n);
+      console.log("Proposal 0 voteCount = 0");
+    });
+  });
+
+  describe("Reverts / basic security", function () {
+    it("Check: reject an unregistered voter", async function () {
+      const { voting, outsider } = await deployVoting();
+
+      await voting.startProposalsRegistering();
+
+      await expect(
+        voting.connect(outsider).addProposal("Illegal proposal"),
+      ).to.be.revertedWith("You're not a voter");
+    });
+
+    it("Check: reject a proposal before proposal registration starts", async function () {
+      const { voting, voter1 } = await deployVoting();
+
+      await voting.addVoter(voter1.address);
+
+      await expect(
+        voting.connect(voter1).addProposal("Too early"),
+      ).to.be.revertedWith("Proposals are not allowed yet");
+    });
+
+    it("Check: reject an invalid proposal ID", async function () {
+      const { voting, voter1 } = await deployVoting();
+
+      await voting.addVoter(voter1.address);
+
+      await voting.startProposalsRegistering();
+
+      await voting.connect(voter1).addProposal("Proposal");
+
+      await voting.endProposalsRegistering();
+      await voting.startVotingSession();
+
+      await expect(voting.connect(voter1).setVote(999)).to.be.revertedWith(
+        "Proposal not found",
+      );
+    });
+
+    it("Check: prevent a voter from voting twice", async function () {
+      const { voting, voter1 } = await deployVoting();
+
+      await voting.addVoter(voter1.address);
+
+      await voting.startProposalsRegistering();
+
+      await voting.connect(voter1).addProposal("Proposal");
+
+      await voting.endProposalsRegistering();
+      await voting.startVotingSession();
+
+      await voting.connect(voter1).setVote(1);
+
+      await expect(voting.connect(voter1).setVote(1)).to.be.revertedWith(
+        "You have already voted",
+      );
     });
   });
 });
