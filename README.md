@@ -1,57 +1,71 @@
-# Sample Hardhat 3 Project (`mocha` and `ethers`)
+# Voting - Tests unitaires
 
-This project showcases a Hardhat 3 project using `mocha` for tests and the `ethers` library for Ethereum interactions.
+Exercice de tests unitaires du smart contract `Voting` avec Hardhat, Ethers et Chai.
 
-To learn more about Hardhat 3, please visit the [Getting Started guide](https://hardhat.org/docs/getting-started#getting-started-with-hardhat-3). To share your feedback, join our [Hardhat 3](https://hardhat.org/hardhat3-telegram-group) Telegram group or [open an issue](https://github.com/NomicFoundation/hardhat/issues/new) in our GitHub issue tracker.
+## Lancer les tests
 
-## Project Overview
-
-This example project includes:
-
-- A simple Hardhat configuration file.
-- Foundry-compatible Solidity unit tests.
-- TypeScript integration tests using `mocha` and ethers.js
-- Examples demonstrating how to connect to different types of networks, including locally simulating OP mainnet.
-
-## Usage
-
-### Running Tests
-
-To run all the tests in the project, execute the following command:
-
-```shell
-npx hardhat test
+```bash
+npx hardhat test test/Voting.ts
 ```
 
-You can also selectively run the Solidity or `mocha` tests:
+## Tests effectués
 
-```shell
-npx hardhat test solidity
-npx hardhat test mocha
+### 1. Déploiement
+
+Vérification de l'état initial du contrat :
+
+- `workflowStatus` est initialisé à `RegisteringVoters`
+- `winningProposalID` est initialisé à `0`
+
+### 2. Enregistrement des votants
+
+Vérification de l'ajout d'un votant :
+
+- émission de l'événement `VoterRegistered`
+- le votant est bien enregistré
+- `isRegistered == true`
+- `hasVoted == false`
+- `votedProposalId == 0`
+
+### 3. Workflow complet
+
+Un scénario complet est exécuté afin de vérifier le déroulement normal d'un vote.
+
+#### Enregistrement d'un votant
+#### Démarrage de l'enregistrement des propositions
+- création automatique de la proposition `0`
+- vérification que la proposition `0` est `"GENESIS"`- 
+#### Ajout d'une proposition
+- ajout d'une proposition par un votant enregistré
+- émission de l'événement `ProposalRegistered`
+#### Fin de l'enregistrement des propositions
+#### Démarrage de la session de vote
+- passage de `ProposalsRegistrationEnded` à `VotingSessionStarted`
+- émission de l'événement `WorkflowStatusChange`
+#### Vote
+- émission de l'événement `Voted`
+#### Fin de la session de vote
+#### Décompte des votes
+- vérification de `winningProposalID`
+  
+### 4. Reverts et sécurité de base
+
+Vérification de plusieurs appels interdits :
+
+- un utilisateur non enregistré ne peut pas proposer
+- un votant ne peut pas proposer avant l'ouverture de la phase de propositions
+- un votant ne peut pas voter pour une proposition inexistante
+- un votant ne peut pas voter deux fois
+
+## Organisation des tests
+
+Le fichier de tests est divisé en quatre groupes :
+
+```text
+Deployment
+Voter registration
+Complete workflow
+Reverts / basic security
 ```
 
-### Make a deployment to Sepolia
-
-This project includes an example Ignition module to deploy the contract. You can deploy this module to a locally simulated chain or to Sepolia.
-
-To run the deployment to a local chain:
-
-```shell
-npx hardhat ignition deploy ignition/modules/Counter.ts
-```
-
-To run the deployment to Sepolia, you need an account with funds to send the transaction. The provided Hardhat configuration includes a Configuration Variable called `SEPOLIA_PRIVATE_KEY`, which you can use to set the private key of the account you want to use.
-
-You can set the `SEPOLIA_PRIVATE_KEY` variable using the `hardhat-keystore` plugin or by setting it as an environment variable.
-
-To set the `SEPOLIA_PRIVATE_KEY` config variable using `hardhat-keystore`:
-
-```shell
-npx hardhat keystore set SEPOLIA_PRIVATE_KEY
-```
-
-After setting the variable, you can run the deployment with the Sepolia network:
-
-```shell
-npx hardhat ignition deploy --network sepolia ignition/modules/Counter.ts
-```
+Le test `Complete workflow` affiche également des logs à chaque étape afin de suivre facilement le déroulement du vote et d'identifier l'étape atteinte en cas d'erreur.
