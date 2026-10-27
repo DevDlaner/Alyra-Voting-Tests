@@ -3,34 +3,60 @@ import { network } from "hardhat";
 
 const { ethers } = await network.create();
 
-describe("Voting", function () {
-  /*it("Should emit the Increment event when calling the inc() function", async function () {
-    const counter = await ethers.deployContract("Counter");
+enum Status {
+  RegisteringVoters,
+  ProposalsRegistrationStarted,
+  ProposalsRegistrationEnded,
+  VotingSessionStarted,
+  VotingSessionEnded,
+  VotesTallied,
+}
 
-    await expect(counter.inc()).to.emit(counter, "Increment").withArgs(1n);
+async function deployVoting() {
+  const [owner, voter1, voter2, outsider] = await ethers.getSigners();
+
+  const voting = await ethers.deployContract("Voting");
+  await voting.waitForDeployment();
+
+  return { voting, owner, voter1, voter2, outsider };
+}
+
+describe("Voting", function () {
+  // test uniquement le deploy:
+  describe("Deployment", function () {
+    it("Check: status = RegisteringVoters", async function () {
+      const { voting } = await deployVoting();
+
+      expect(await voting.workflowStatus()).to.equal(Status.RegisteringVoters);
+    });
+
+    it("Check: winningProposalID = 0", async function () {
+      const { voting } = await deployVoting();
+
+      expect(await voting.winningProposalID()).to.equal(0n);
+    });
   });
 
-  it("The sum of the Increment events should match the current value", async function () {
-    const counter = await ethers.deployContract("Counter");
-    const deploymentBlockNumber = await ethers.provider.getBlockNumber();
+  // test uniquement l'enregistrement d'un voter:
+  describe("Voter registration", function () {
+    it("Emit : VoterRegistered", async function () {
+      const { voting, voter1 } = await deployVoting();
 
-    // run a series of increments
-    for (let i = 1; i <= 10; i++) {
-      await counter.incBy(i);
-    }
+      await expect(voting.addVoter(voter1.address))
+        .to.emit(voting, "VoterRegistered")
+        .withArgs(voter1.address);
+    });
 
-    const events = await counter.queryFilter(
-      counter.filters.Increment(),
-      deploymentBlockNumber,
-      "latest",
-    );
+    it("Check: Voter registred", async function () {
+      const { voting, voter1 } = await deployVoting();
 
-    // check that the aggregated events match the current value
-    let total = 0n;
-    for (const event of events) {
-      total += event.args.by;
-    }
+      await voting.addVoter(voter1.address);
 
-    expect(await counter.x()).to.equal(total);
-  });*/
+      const voter = await voting.connect(voter1).getVoter(voter1.address);
+
+      expect(voter.isRegistered).to.equal(true);
+      expect(voter.hasVoted).to.equal(false);
+      expect(voter.votedProposalId).to.equal(0n);
+    });
+  });
 });
